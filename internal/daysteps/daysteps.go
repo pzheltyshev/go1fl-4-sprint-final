@@ -3,6 +3,7 @@ package daysteps
 import (
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ func parsePackage(data string) (int, time.Duration, error) {
 
 	substrings := strings.Split(data, ",")
 
-	if len(substrings) < 2 {
+	if len(substrings) != 2 {
 		return 0, 0, errorWrongActionData
 	}
 
@@ -46,6 +47,10 @@ func parsePackage(data string) (int, time.Duration, error) {
 		return 0, 0, errorDurationStepFormat
 	}
 
+	if duration <= 0 {
+		return 0, 0, errorDurationStepFormat
+	}
+
 	return steps, duration, nil
 
 }
@@ -55,8 +60,9 @@ func DayActionInfo(data string, weight, height float64) string {
 	steps, duration, err := parsePackage(data)
 
 	if err != nil || steps == 0 {
-		err = fmt.Errorf("[DayActionInfo] something wrong: %w", err)
+		err = fmt.Errorf("Something wrong with day action info: %w", err)
 		fmt.Println(err)
+		log.Println(err)
 		return ""
 	}
 
@@ -64,13 +70,18 @@ func DayActionInfo(data string, weight, height float64) string {
 
 	distanceKm := distance / float64(mInKm)
 
-	calories, err := spentcalories.RunningSpentCalories(steps, weight, height, duration)
+	calories, err := spentcalories.WalkingSpentCalories(steps, weight, height, duration)
 
 	if err != nil {
-		err = fmt.Errorf("[DayActionInfo] something wrong: %w", err)
+		err = fmt.Errorf("Something wrong with day action info: %w", err)
 		fmt.Println(err)
+		log.Println(err)
 		return ""
 	}
 
-	return fmt.Sprintf("Steps: %d.\n Distance: %.2f km.\n Burned: %.2f ccal.", steps, distanceKm, calories)
+	if calories == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("Количество шагов: %d.\nДистанция составила %.2f км.\nВы сожгли %.2f ккал.\n", steps, distanceKm, calories)
 }
